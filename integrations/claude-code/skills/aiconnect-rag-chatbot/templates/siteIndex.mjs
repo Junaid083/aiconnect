@@ -23,13 +23,22 @@ const STOP_WORDS = new Set([
 ]);
 const HEBREW_PREFIXES = /^[והבלמשכ](?=[֐-׿]{3,})/u;
 
+// The scripts of South and Southeast Asia write their vowels as combining marks (\p{M}): in Hindi "फूल" (flower)
+// and "फल" (fruit) differ only by a mark. A mark that follows a letter of one of these scripts is part of the
+// word and stays; any other mark is an accent ("café") or a Hebrew or Arabic short vowel, and is removed.
+const VOWEL_MARK_SCRIPTS = [
+  'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala',
+  'Thai', 'Lao', 'Tibetan', 'Myanmar', 'Khmer',
+].map((script) => `\\p{Script=${script}}`).join('');
+const ACCENT = new RegExp(`(?<![${VOWEL_MARK_SCRIPTS}]\\p{M}*)\\p{M}`, 'gu');
+
 // Words as the index stores them: lower case, accents removed, an English plural reduced to its singular,
 // and in Hebrew the word with and without its one letter prefix (ה, ו, ב, ל, מ, ש, כ).
 // The Turkish "ı" is a letter without an accent to remove, and its capital "I" becomes "i", so it is stored as "i".
 /** @param {string} text @returns {string[]} */
 export function tokenize(text) {
-  const plain = String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ı', 'i');
-  const words = plain.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const plain = String(text).normalize('NFKD').replace(ACCENT, '').toLowerCase().replaceAll('ı', 'i');
+  const words = (plain.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? []).map((word) => word.normalize('NFC'));
   return words.flatMap((word) => {
     if (STOP_WORDS.has(word) || word.length < 2) {
       return [];
