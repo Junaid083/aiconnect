@@ -37,8 +37,11 @@ test('a Hindi word with a nukta finds its page however it is composed', () => {
   assert.deepEqual(search('ताज़े'.normalize('NFD')), ['/fruit']);
 });
 
-test('a word written with or without the nukta dot or with either nasal mark finds the other', () => {
-  const pairs = [['फ़ोन', 'फोन'], ['बाज़ार', 'बाजार'], ['ਫ਼ੋਨ', 'ਫੋਨ'], ['पाँच', 'पांच'], ['कहाँ', 'कहां']];
+test('a Hindi or Punjabi word written two common ways finds the other', () => {
+  const pairs = [
+    ['फ़ोन', 'फोन'], ['बाज़ार', 'बाजार'], ['ਫ਼ੋਨ', 'ਫੋਨ'], ['पाँच', 'पांच'], ['कहाँ', 'कहां'], ['कॉलेज', 'कालेज'],
+    ['ऑफिस', 'आफिस'],
+  ];
   for (const [one, other] of pairs) {
     assert.deepEqual(tokenize(one), tokenize(other), `${one} and ${other}`);
   }

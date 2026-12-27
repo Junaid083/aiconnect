@@ -31,11 +31,14 @@ const VOWEL_MARK_SCRIPTS = [
   'Thai', 'Lao', 'Tibetan', 'Myanmar', 'Khmer',
 ].map((script) => `\\p{Script=${script}}`).join('');
 const ACCENT = new RegExp(`(?<![${VOWEL_MARK_SCRIPTS}]\\p{M}*)\\p{M}`, 'gu');
-// Two spellings of one word that people mix stay one word: the nukta dot (फ़ोन, फोन), and in Hindi and Punjabi
-// the nasal marks (पाँच, पांच; ਪੰਜ, ਪਂਜ).
+// Two spellings of one word that people mix stay one word: the nukta dot (फ़ोन, फोन), the nasal marks of Hindi and
+// Punjabi (पाँच, पांच; ਪੰਜ, ਪਂਜ) and the "o" and "e" of English words in Hindi (कॉलेज, कालेज).
 const NUKTA = /[\u093C\u09BC\u0A3C\u0ABC\u0B3C\u0C3C\u0CBC]/gu;
-const NASAL = /[\u0901\u0A01\u0A70]/gu;
-const ANUSVARA = { '\u0901': '\u0902', '\u0A01': '\u0A02', '\u0A70': '\u0A02' };
+const SAME_SPELLING = {
+  '\u0901': '\u0902', '\u0A01': '\u0A02', '\u0A70': '\u0A02',
+  '\u0949': '\u093E', '\u0911': '\u0906', '\u0945': '\u0947', '\u090D': '\u090F',
+};
+const MIXED_SPELLING = new RegExp(Object.keys(SAME_SPELLING).join('|'), 'gu');
 
 // Words as the index stores them: lower case, accents removed, an English plural reduced to its singular,
 // and in Hebrew the word with and without its one letter prefix (ה, ו, ב, ל, מ, ש, כ).
@@ -43,7 +46,7 @@ const ANUSVARA = { '\u0901': '\u0902', '\u0A01': '\u0A02', '\u0A70': '\u0A02' };
 /** @param {string} text @returns {string[]} */
 export function tokenize(text) {
   const plain = String(text).normalize('NFKD').replace(ACCENT, '').replace(NUKTA, '')
-    .replace(NASAL, (mark) => ANUSVARA[mark]).toLowerCase().replaceAll('ı', 'i');
+    .replace(MIXED_SPELLING, (mark) => SAME_SPELLING[mark]).toLowerCase().replaceAll('ı', 'i');
   const words = plain.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? [];
   return words.flatMap((word) => {
     if (STOP_WORDS.has(word) || word.length < 2) {
