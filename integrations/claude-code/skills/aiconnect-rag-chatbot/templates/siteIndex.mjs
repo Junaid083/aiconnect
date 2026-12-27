@@ -30,13 +30,25 @@ const VOWEL_MARK_SCRIPTS = [
   'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala',
   'Thai', 'Lao', 'Tibetan', 'Myanmar', 'Khmer',
 ].map((script) => `\\p{Script=${script}}`).join('');
-const ACCENT = new RegExp(`(?<![${VOWEL_MARK_SCRIPTS}]\\p{M}*)\\p{M}`, 'gu');
-// Two spellings of one word that people mix stay one word: the nukta dot (फ़ोन, फोन), the nasal marks of Hindi and
-// Punjabi (पाँच, पांच; ਪੰਜ, ਪਂਜ) and the "o" and "e" of English words in Hindi (कॉलेज, कालेज).
-const NUKTA = /[\u093C\u09BC\u0A3C\u0ABC\u0B3C\u0C3C\u0CBC]/gu;
+const VOWEL_MARK_LETTER = new RegExp(`[${VOWEL_MARK_SCRIPTS}]`, 'u');
+// A letter and the marks after it, in one pass, so a long run of marks costs no more than its length.
+const MARKS = /(\p{L}?)(\p{M}+)/gu;
+/** @param {string} marked @param {string} letter */
+const keepVowelMarks = (marked, letter) => (VOWEL_MARK_LETTER.test(letter) ? marked : letter);
+// Only the vowel signs and the virama tell words apart there. The other marks are written one way by one person and
+// another way, or not at all, by the next, so they are removed as before: the nukta (फ़ोन, फोन), the nasal marks
+// (पाँच, पांच, चाँद, চাঁদ, চাদ), the visarga (दुःख, दुख), the Gurmukhi addak and the Hindi candra "e" (बॅंक, बँक).
+// The candra "o" of English words is written as "a" in Hindi (कॉलेज, कालेज) and as "o" in Gujarati (કૉલેજ, કોલેજ).
+// No character class: ESLint reads a class of combining marks as misleading.
+const SPELLING_MARK = new RegExp([
+  [0x900, 0x903], [0x93C], [0x945], [0x981, 0x983], [0x9BC], [0xA01, 0xA03], [0xA3C], [0xA70, 0xA71], [0xA81, 0xA83],
+  [0xABC], [0xB01, 0xB03], [0xB3C], [0xB82], [0xC00, 0xC04], [0xC3C], [0xC81, 0xC83], [0xCBC], [0xCF3], [0xD00, 0xD03],
+  [0xD81, 0xD83],
+].flatMap(([first, last = first]) => Array.from({ length: last - first + 1 }, (_, i) => first + i))
+  .map((code) => String.fromCodePoint(code)).join('|'), 'gu');
 const SAME_SPELLING = {
-  '\u0901': '\u0902', '\u0A01': '\u0A02', '\u0A70': '\u0A02',
-  '\u0949': '\u093E', '\u0911': '\u0906', '\u0945': '\u0947', '\u090D': '\u090F',
+  '\u0949': '\u093E', '\u0911': '\u0906', '\u090D': '\u090F',
+  '\u0AC9': '\u0ACB', '\u0AC5': '\u0AC7', '\u0A91': '\u0A93', '\u0A8D': '\u0A8F',
 };
 const MIXED_SPELLING = new RegExp(Object.keys(SAME_SPELLING).join('|'), 'gu');
 
@@ -45,7 +57,7 @@ const MIXED_SPELLING = new RegExp(Object.keys(SAME_SPELLING).join('|'), 'gu');
 // The Turkish "ı" is a letter without an accent to remove, and its capital "I" becomes "i", so it is stored as "i".
 /** @param {string} text @returns {string[]} */
 export function tokenize(text) {
-  const plain = String(text).normalize('NFKD').replace(ACCENT, '').replace(NUKTA, '')
+  const plain = String(text).normalize('NFKD').replace(MARKS, keepVowelMarks).replace(SPELLING_MARK, '')
     .replace(MIXED_SPELLING, (mark) => SAME_SPELLING[mark]).toLowerCase().replaceAll('ı', 'i');
   const words = plain.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? [];
   return words.flatMap((word) => {

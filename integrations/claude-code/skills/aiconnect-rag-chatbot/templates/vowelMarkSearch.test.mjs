@@ -37,10 +37,10 @@ test('a Hindi word with a nukta finds its page however it is composed', () => {
   assert.deepEqual(search('ताज़े'.normalize('NFD')), ['/fruit']);
 });
 
-test('a Hindi or Punjabi word written two common ways finds the other', () => {
+test('a word written two common ways in Hindi, Punjabi, Marathi, Bengali or Gujarati finds the other', () => {
   const pairs = [
     ['फ़ोन', 'फोन'], ['बाज़ार', 'बाजार'], ['ਫ਼ੋਨ', 'ਫੋਨ'], ['पाँच', 'पांच'], ['कहाँ', 'कहां'], ['कॉलेज', 'कालेज'],
-    ['ऑफिस', 'आफिस'],
+    ['ऑफिस', 'आफिस'], ['दुःख', 'दुख'], ['बॅंक', 'बँक'], ['চাঁদ', 'চাদ'], ['કૉલેજ', 'કોલેજ'],
   ];
   for (const [one, other] of pairs) {
     assert.deepEqual(tokenize(one), tokenize(other), `${one} and ${other}`);
