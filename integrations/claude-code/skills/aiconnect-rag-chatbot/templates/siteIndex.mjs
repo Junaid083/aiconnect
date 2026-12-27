@@ -31,14 +31,20 @@ const VOWEL_MARK_SCRIPTS = [
   'Thai', 'Lao', 'Tibetan', 'Myanmar', 'Khmer',
 ].map((script) => `\\p{Script=${script}}`).join('');
 const ACCENT = new RegExp(`(?<![${VOWEL_MARK_SCRIPTS}]\\p{M}*)\\p{M}`, 'gu');
+// Two spellings of one word that people mix stay one word: the nukta dot (फ़ोन, फोन), and in Hindi and Punjabi
+// the nasal marks (पाँच, पांच; ਪੰਜ, ਪਂਜ).
+const NUKTA = /[\u093C\u09BC\u0A3C\u0ABC\u0B3C\u0C3C\u0CBC]/gu;
+const NASAL = /[\u0901\u0A01\u0A70]/gu;
+const ANUSVARA = { '\u0901': '\u0902', '\u0A01': '\u0A02', '\u0A70': '\u0A02' };
 
 // Words as the index stores them: lower case, accents removed, an English plural reduced to its singular,
 // and in Hebrew the word with and without its one letter prefix (ה, ו, ב, ל, מ, ש, כ).
 // The Turkish "ı" is a letter without an accent to remove, and its capital "I" becomes "i", so it is stored as "i".
 /** @param {string} text @returns {string[]} */
 export function tokenize(text) {
-  const plain = String(text).normalize('NFKD').replace(ACCENT, '').toLowerCase().replaceAll('ı', 'i');
-  const words = (plain.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? []).map((word) => word.normalize('NFC'));
+  const plain = String(text).normalize('NFKD').replace(ACCENT, '').replace(NUKTA, '')
+    .replace(NASAL, (mark) => ANUSVARA[mark]).toLowerCase().replaceAll('ı', 'i');
+  const words = plain.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? [];
   return words.flatMap((word) => {
     if (STOP_WORDS.has(word) || word.length < 2) {
       return [];

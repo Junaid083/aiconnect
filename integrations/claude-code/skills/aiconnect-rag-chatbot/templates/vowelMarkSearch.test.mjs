@@ -37,6 +37,19 @@ test('a Hindi word with a nukta finds its page however it is composed', () => {
   assert.deepEqual(search('ताज़े'.normalize('NFD')), ['/fruit']);
 });
 
+test('a word written with or without the nukta dot or with either nasal mark finds the other', () => {
+  const pairs = [['फ़ोन', 'फोन'], ['बाज़ार', 'बाजार'], ['ਫ਼ੋਨ', 'ਫੋਨ'], ['पाँच', 'पांच'], ['कहाँ', 'कहां']];
+  for (const [one, other] of pairs) {
+    assert.deepEqual(tokenize(one), tokenize(other), `${one} and ${other}`);
+  }
+});
+
+test('a Korean word of one syllable is kept', () => {
+  for (const word of ['책', '옷', '약']) {
+    assert.equal(tokenize(word).length, 1, word);
+  }
+});
+
 test('accents and Hebrew and Arabic short vowels are still removed', () => {
   assert.deepEqual(tokenize('Café Crème'), ['cafe', 'creme']);
   assert.deepEqual(tokenize('סֵפֶר'), ['ספר']);
